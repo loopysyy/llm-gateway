@@ -1,5 +1,11 @@
 from fastapi import FastAPI
 from app.schemas import ChatRequest,ChatResponse
+from app.providers.ollama import OllamaProvider
+
+ollama_provider = OllamaProvider(
+    api_url="http://localhost:11434",
+    timeout=180
+)
 
 app = FastAPI()
 
@@ -11,12 +17,7 @@ def health_check():
 
 @app.post("/chat",response_model = ChatResponse)
 def chat(request:ChatRequest)-> ChatResponse:
-    model = request.model
-    content = request.message
-    return ChatResponse(
-        success=True,
-        model = model,
-        content = content,
-        total_tokens = 20,
-        error = None
-    )
+    # model = request.model
+    # content = request.message
+
+    return ollama_provider.call_model(request)

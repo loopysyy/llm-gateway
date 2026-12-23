@@ -30,4 +30,7 @@ def test_invalid_temperature(temperature):
 
 def test_missing_message():
     with pytest.raises(ValidationError):
-        ChatRequest(model="qwen")
+        ChatRequest(
+            model="qwen",
+            message = ""
+        )
