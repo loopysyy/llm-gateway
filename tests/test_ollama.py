@@ -133,11 +133,11 @@ def test_ollama_missing_usage(provider, chat_request):
     }
 
     with patch("app.providers.ollama.requests.post") as mock_post:
-            mock_post.return_value = mock_response
-            result = provider.call_model(chat_request)
+        mock_post.return_value = mock_response
+        result = provider.call_model(chat_request)
     
-            assert result.success is True
-            assert result.model == "qwen"
-            assert result.content == "你好！"
-            assert result.total_tokens is None
-            assert result.error is None
+        assert result.success is True
+        assert result.model == "qwen"
+        assert result.content == "你好！"
+        assert result.total_tokens is None
+        assert result.error is None
