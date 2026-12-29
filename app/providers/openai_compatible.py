@@ -48,12 +48,7 @@ class OpenAICompatibleProvider(BaseProvider):
         }
         payload = {
                     "model": request.model,
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": request.message
-                        }
-                    ],
+                    "messages": self.build_messages(request),
                     "temperature": request.temperature,
                     "stream": False
                 }

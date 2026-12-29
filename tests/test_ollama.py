@@ -1,6 +1,6 @@
 from unittest.mock import Mock, patch
 from app.providers.ollama import OllamaProvider
-from app.schemas import ChatRequest
+from app.schemas import ChatRequest,ChatMessage
 import requests
 import pytest
 
@@ -141,3 +141,41 @@ def test_ollama_missing_usage(provider, chat_request):
         assert result.content == "你好！"
         assert result.total_tokens is None
         assert result.error is None
+
+def test_ollama_multi_turn(provider):
+    request = ChatRequest(
+        model = "qwen",
+        message = "我是李明",
+        history=[
+            ChatMessage.model_validate(
+                {"role":"user","content":"你好，你是谁"}
+            ),
+            ChatMessage.model_validate(
+                {"role":"assistant","content":"我是千问"}
+            )
+        ]
+    )
+    mock_response = Mock()
+    mock_response.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                "content": "你好，李明！"
+                }
+            }
+        ]
+    }
+    with patch("app.providers.ollama.requests.post") as mock_post:
+        mock_post.return_value = mock_response
+        result = provider.call_model(request)
+        payload = mock_post.call_args.kwargs["json"]
+        messages = payload["messages"]
+        expected_messages = [
+            {"role": "user", "content": "你好，你是谁"},
+            {"role": "assistant", "content": "我是千问"},
+            {"role": "user", "content": "我是李明"}
+        ]
+
+        assert result.success is True
+        assert messages == expected_messages
+        assert len(request.history) == 2

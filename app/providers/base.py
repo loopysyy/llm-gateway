@@ -6,6 +6,19 @@ class BaseProvider(ABC):
         self.api_url = api_url
         self.timeout = timeout
 # 没有初始model是因为服务商配置和单次模型请求属于不同层次的数据。
+
+    def build_messages(self,request:ChatRequest) -> list[dict[str,str]]:
+        messages = []
+        for message in request.history:
+            message_dict = message.model_dump()
+            messages.append(message_dict)
+        current_message = {
+            "role":"user",
+            "content":request.message
+        }
+        messages.append(current_message)
+        return messages
+
     @abstractmethod
     def get_provider(self)->str:
         pass

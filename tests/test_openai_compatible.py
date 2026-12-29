@@ -1,8 +1,8 @@
+from unittest.mock import Mock, patch
 from app.providers.openai_compatible import OpenAICompatibleProvider
-from app.schemas import ChatRequest,ChatResponse
-import pytest
+from app.schemas import ChatRequest,ChatMessage
 import requests
-from unittest.mock import Mock,patch
+import pytest
 
 @pytest.fixture
 def provider():
@@ -145,3 +145,47 @@ def test_remote_missing_usage(provider,chat_request):
         assert result.content == "你好！"
         assert result.total_tokens is None
         assert result.error is None
+
+def test_remote_multi_turn(provider):
+    request = ChatRequest(
+        provider = "remote",
+        model = "Test_Model",
+        message = "你好，我是李明",
+        history=[
+            ChatMessage.model_validate(
+                {"role":"user","content":"你好，你是谁"}
+            ),
+            ChatMessage.model_validate(
+                {"role":"assistant","content":"你好，我是ChatGPT"}
+            )
+        ]
+    )
+
+    mock_response = Mock()
+    mock_response.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "content": "你好,李明！"
+                }
+            }
+        ],
+        "usage": {
+            "total_tokens": 20
+        }
+    }
+
+    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+        mock_post.return_value = mock_response
+        result = provider.call_model(request)
+        payload = mock_post.call_args.kwargs["json"]
+        messages = payload["messages"]
+        expected_messages = [
+            {"role":"user","content":"你好，你是谁"},
+            {"role":"assistant","content":"你好，我是ChatGPT"},
+            {"role":"user","content":"你好，我是李明"}
+        ]
+
+        assert result.success is True
+        assert messages == expected_messages
+        assert request.model_dump()["history"] == expected_messages[:-1]
