@@ -36,7 +36,7 @@ def test_remote_success(provider,chat_request):
 
     mock_response.raise_for_status.return_value = None
 
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.return_value = mock_response
 
         result = provider.call_model(chat_request)
@@ -45,9 +45,11 @@ def test_remote_success(provider,chat_request):
         assert result.content == "你好！"
         assert result.total_tokens == 20
         assert result.error is None
+        headers = mock_post.call_args.kwargs["headers"]
+        assert headers["Authorization"] == "Bearer test-key"
 
 def test_remote_timeout(provider,chat_request):
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.side_effect = requests.exceptions.Timeout()
         result = provider.call_model(chat_request)
 
@@ -58,7 +60,7 @@ def test_remote_timeout(provider,chat_request):
         assert result.error == "模型连接超时"
 
 def test_remote_connection_error(provider,chat_request):
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.side_effect = requests.exceptions.ConnectionError()
         result = provider.call_model(chat_request)
 
@@ -75,7 +77,7 @@ def test_remote_http_error(provider,chat_request):
         requests.exceptions.HTTPError()
     )
 
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.return_value = mock_response
         result = provider.call_model(chat_request)
 
@@ -95,7 +97,7 @@ def test_remote_invalid_json(provider,chat_request):
         )
     )
 
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.return_value = mock_response
         result = provider.call_model(chat_request)
 
@@ -114,7 +116,7 @@ def test_remote_invalid_response(provider,chat_request):
         }
     }
 
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.return_value = mock_response
         result = provider.call_model(chat_request)
 
@@ -136,7 +138,7 @@ def test_remote_missing_usage(provider,chat_request):
         ]
     }
 
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.return_value = mock_response
         result = provider.call_model(chat_request)
 
@@ -175,7 +177,7 @@ def test_remote_multi_turn(provider):
         }
     }
 
-    with patch("app.providers.openai_compatible.requests.post") as mock_post:
+    with patch("app.providers.base.requests.post") as mock_post:
         mock_post.return_value = mock_response
         result = provider.call_model(request)
         payload = mock_post.call_args.kwargs["json"]
@@ -189,3 +191,5 @@ def test_remote_multi_turn(provider):
         assert result.success is True
         assert messages == expected_messages
         assert request.model_dump()["history"] == expected_messages[:-1]
+        headers = mock_post.call_args.kwargs["headers"]
+        assert headers["Authorization"] == "Bearer test-key"
